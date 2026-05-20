@@ -196,8 +196,11 @@ vm_get_frame(void)
 
 /* Growing the stack. */
 static void
-vm_stack_growth(void *addr UNUSED)
-{
+vm_stack_growth(void *addr) {
+	void * va = pg_round_down(addr);
+
+	vm_alloc_page(VM_ANON | VM_MARKER_0, va, true);
+	vm_claim_page (va);
 }
 
 /* Handle the fault on write_protected page */
@@ -211,7 +214,7 @@ bool vm_try_handle_fault (struct intr_frame *f UNUSED, void *addr UNUSED,
 						 bool user UNUSED, bool write UNUSED, bool not_present UNUSED) {
 	/* 권한이 없는 주소에 접근하려고 할 때*/
 	if (not_present == false) {
-		process_exit ();
+		// process_exit ();
 		return false;
 	}
 	// 현재 thread(process)의 spt의 주소를 설정
@@ -219,17 +222,23 @@ bool vm_try_handle_fault (struct intr_frame *f UNUSED, void *addr UNUSED,
 	struct page *page = spt_find_page (spt, addr);
 
 	if (page == NULL) {
-		// vm_stack_growth (); /* TODO: stack 할 때 진행 */
+		if (addr < f->rsp && addr >= (f->rsp-8)) {			
+			vm_stack_growth (addr);
+			return true;
+		} else {
+			// process_exit ();
+			return false;
+		}
 	} else {
 		/* read-only 페이지에 쓰려고 할 때 */
 		if (write && !page->writable) {
-			process_exit ();
+			// process_exit ();
 			return false;
 		}
 	
 		/* User 모드에서 커널 주소에 접근하려고 할 때*/
 		if (user && is_kernel_vaddr(addr)) {
-			process_exit ();
+			// process_exit ();
 			return false;
 		}
 	}
@@ -246,10 +255,8 @@ void vm_dealloc_page(struct page *page)
 }
 
 /* Claim the page that allocate on VA. */
-bool vm_claim_page(void *va UNUSED)
-{
-	struct page *page = NULL;
-	/* TODO: Fill this function */
+bool vm_claim_page(void *va) {
+	struct page *page = spt_find_page (&thread_current ()->spt, va);
 
 	return vm_do_claim_page(page);
 }
