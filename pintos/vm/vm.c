@@ -216,7 +216,7 @@ bool vm_try_handle_fault (struct intr_frame *f UNUSED, void *addr UNUSED,
 						 bool user UNUSED, bool write UNUSED, bool not_present UNUSED) {
 	/* 권한이 없는 주소에 접근하려고 할 때*/
 	if (not_present == false) {
-		process_exit ();
+		// process_exit ();
 		return false;
 	}
 	// 현재 thread(process)의 spt의 주소를 설정
@@ -234,7 +234,7 @@ bool vm_try_handle_fault (struct intr_frame *f UNUSED, void *addr UNUSED,
 	} else {
 		/* read-only 페이지에 쓰려고 할 때 */
 		if (write && !page->writable) {
-			process_exit ();
+			// process_exit ();
 			return false;
 		}
 	
