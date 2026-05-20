@@ -947,8 +947,7 @@ setup_stack (struct intr_frame *if_) {
 	/* vm_type에 값 작성시 뒤의 2비트(0,1,2,3)는 타입(enum)에 대한 부분을 쓰고 나머지 비트를 마커로 사용함*/
 	success = vm_alloc_page(VM_ANON | VM_MARKER_0, stack_bottom, true);
 	if (success) {
-		struct page *p = spt_find_page (&thread_current ()->spt, stack_bottom);
-		if (!vm_do_claim_page (p)) {
+		if (!vm_claim_page (stack_bottom)) {
 			return false;
 		}
 		if_->rsp = USER_STACK;
